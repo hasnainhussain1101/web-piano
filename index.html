@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Web Piano | Grand Piano with Effects</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a1a2e 0%, #0f0f1a 100%);
+            font-family: 'Segoe UI', 'Poppins', 'Inter', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .piano-container {
+            background: rgba(20, 20, 35, 0.9);
+            backdrop-filter: blur(4px);
+            border-radius: 48px;
+            box-shadow: 0 30px 45px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.1);
+            padding: 28px 24px 32px 24px;
+            border: 1px solid #ffd966;
+        }
+
+        .piano-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.3rem;
+            letter-spacing: 3px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f9e6b3, #e6c27a, #ffdf9c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            color: #cfb87c;
+            margin-top: 5px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        /* piano keyboard */
+        .piano-keyboard {
+            background: #2d2418;
+            padding: 20px 15px 18px 15px;
+            border-radius: 32px;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.5), 0 12px 24px rgba(0,0,0,0.4);
+            overflow-x: auto;
+            overflow-y: visible;
+            white-space: nowrap;
+            margin-bottom: 28px;
+            scrollbar-width: thin;
+        }
+
+        .keyboard-wrapper {
+            display: inline-flex;
+            gap: 0;
+            position: relative;
+            background: #1e1710;
+            padding: 8px 8px 15px 8px;
+            border-radius: 20px;
+        }
+
+        /* piano key base */
+        .piano-key {
+            display: inline-flex;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.045s linear;
+        }
+
+        .white-key {
+            width: 58px;
+            height: 200px;
+            background: linear-gradient(to bottom, #fffdf8, #f5f0e0);
+            border: 1px solid #b0a088;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 5px 0 #aa9f88, inset 0 1px 0 rgba(255,255,255,0.8);
+            z-index: 1;
+            margin: 0 1px;
+        }
+
+        .white-key.active {
+            background: linear-gradient(to bottom, #ffe0a3, #f7cf8a);
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #aa9f88;
+        }
+
+        .black-key {
+            width: 38px;
+            height: 125px;
+            background: linear-gradient(to bottom, #2a241e, #16120e);
+            border: 1px solid #1e1912;
+            border-radius: 0 0 10px 10px;
+            position: absolute;
+            top: 0;
+            left: -19px;
+            z-index: 2;
+            box-shadow: 0 4px 0 #0a0704, inset 0 1px 0 #5a4a38;
+            margin: 0;
+        }
+
+        .black-key.active {
+            background: linear-gradient(to bottom, #5e4a32, #3a2c1f);
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0a0704;
+        }
+
+        /* note labels */
+        .key-label {
+            position: absolute;
+            bottom: 12px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #aa9f88;
+            pointer-events: none;
+            font-family: monospace;
+        }
+
+        .black-key .key-label {
+            color: #d4bc8c;
+            bottom: 10px;
+            font-size: 9px;
+        }
+
+        /* control panel */
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+            background: #19161f;
+            padding: 16px 24px;
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+        }
+
+        .control-group {
+            background: #2c2536;
+            padding: 6px 18px;
+            border-radius: 48px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: inset 0 1px 2px #544b62, 0 4px 8px black;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            color: #ffeaac;
+            font-size: 0.85rem;
+        }
+
+        input[type="range"] {
+            width: 130px;
+            cursor: pointer;
+            background: #dbb878;
+            height: 5px;
+            border-radius: 5px;
+        }
+
+        .knob-btn {
+            background: #4a3b2c;
+            border: none;
+            color: #ffecb3;
+            font-weight: bold;
+            font-size: 1.2rem;
+            width: 36px;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px black;
+            transition: 0.05s linear;
+            font-family: monospace;
+        }
+
+        .knob-btn:active {
+            transform: scale(0.94);
+        }
+
+        .value-indicator {
+            background: #00000099;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-weight: bold;
+            color: #ffdd88;
+            min-width: 50px;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        .midi-status {
+            font-size: 11px;
+            background: #000000aa;
+            padding: 6px 16px;
+            border-radius: 40px;
+            color: #b9f6ca;
+            cursor: pointer;
+            transition: 0.1s;
+            text-align: center;
+        }
+
+        .midi-status:hover {
+            background: #2a3a2aaa;
+        }
+
+        .key-hint {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 12px;
+            color: #c9ae72;
+            background: #1a1520b3;
+            border-radius: 40px;
+            padding: 8px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 800px) {
+            .white-key { width: 46px; height: 170px; }
+            .black-key { width: 30px; height: 105px; left: -15px; }
+            .control-group { gap: 8px; padding: 4px 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="piano-container">
+    <div class="piano-header">
+        <h1>🎹 WEB PIANO</h1>
+        <div class="subtitle">grand piano · realistic sound · MIDI ready</div>
+    </div>
+
+    <!-- piano keyboard -->
+    <div class="piano-keyboard" id="pianoKeyboardContainer">
+        <div class="keyboard-wrapper" id="keyboardWrapper">
+            <!-- dynamic piano keys injected via js -->
+        </div>
+    </div>
+
+    <!-- control panel (volume, reverb, transpose, sustain, wave type) -->
+    <div class="control-panel">
+        <div class="control-group">
+            <label>🔊 Volume</label>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.78">
+            <span id="volValue" class="value-indicator">78%</span>
+        </div>
+        <div class="control-group">
+            <label>💧 Reverb</label>
+            <input type="range" id="reverbSlider" min="0" max="1" step="0.01" value="0.42">
+            <span id="revValue" class="value-indicator">42%</span>
+        </div>
+        <div class="control-group">
+            <label>🎼 Transpose</label>
+            <button id="transDown" class="knob-btn">-</button>
+            <span id="transValue" class="value-indicator">0</span>
+            <button id="transUp" class="knob-btn">+</button>
+        </div>
+        <div class="control-group">
+            <label>🎵 Sustain</label>
+            <button id="sustainBtn" class="knob-btn" style="background:#4a3b2c;">OFF</button>
+        </div>
+        <div class="control-group">
+            <label>🎚️ Timbre</label>
+            <select id="waveType" style="background:#3e2e20; color:#ffeaac; border-radius:30px; padding:6px 10px; font-weight:bold;">
+                <option value="piano">🎹 Piano</option>
+                <option value="electric">✨ Electric</option>
+                <option value="sine">🎵 Sine</option>
+                <option value="saw">🎸 Sawtooth</option>
+            </select>
+        </div>
+    </div>
+    <div style="display: flex; justify-content: space-between; margin-top: 18px; gap: 12px; flex-wrap: wrap;">
+        <div class="midi-status" id="midiStatus">🎹 MIDI Keyboard: Click to enable</div>
+        <div class="midi-status" id="noteDisplay">🎵 Note: —</div>
+    </div>
+    <div class="key-hint">
+        ⌨️ KEYBOARD: A S D F G H J K L ; '  →  White keys  |  W E T Y U O P  →  Black keys  |  🎹  Sustain ON/OFF: Spacebar
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ----- PIANO CONFIGURATION -----
+        // 4 octaves (C3 to B6) for rich range, but we'll generate from C3 (36) to B5 (71) = 36 keys
+        const START_NOTE = 48;   // C3 (MIDI 48) lower range for richer bass
+        const END_NOTE = 83;     // B5 (MIDI 83) -> 36 keys total
+        const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        
+        // mapping computer keyboard to piano notes (QWERTY layout)
+        // white keys row: A S D F G H J K L ; '
+        const whiteKeyMap = {
+            'a': 0, 's': 1, 'd': 2, 'f': 3, 'g': 4, 'h': 5, 'j': 6, 'k': 7, 'l': 8, ';': 9, '\'': 10
+        };
+        // black keys: W E T Y U O P
+        const blackKeyMap = {
+            'w': 1, 'e': 2, 't': 4, 'y': 5, 'u': 6, 'o': 8, 'p': 9
+        };
+        
+        // Audio engine
+        let audioCtx = null;
+        let masterGain = null;
+        let reverbNode = null;
+        let reverbAmount = 0.42;
+        let volume = 0.78;
+        let transpose = 0;
+        let sustainActive = false;
+        let activeNotes = new Map(); // track active oscillators for release/sustain
+        let currentWave = "piano";
+        
+        // reverb setup
+        let convolver = null;
+        let reverbMixGain = null;
+        let dryGain = null;
+        
+        // UI elements
+        let pianoKeys = []; // store objects {element, midiNote, isBlack, domRef}
+        let midiAccess = null;
+        
+        // helper: frequency from midi note
+        function getFreqFromMidi(midiNote, transposeVal = 0) {
+            let semitone = midiNote + transposeVal;
+            return 440 * Math.pow(2, (semitone - 69) / 12);
+        }
+        
+        // sophisticated piano-style envelope + harmonic content
+        function playPianoNote(midiNote, velocity = 0.85) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const freq = getFreqFromMidi(midiNote, transpose);
+            if (freq < 20 || freq > 5000) return;
+            
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            const harmonicGain = audioCtx.createGain();
+            
+            // Timbre selection
+            let waveType = currentWave;
+            if (waveType === "piano") {
+                osc1.type = 'triangle';
+                osc2.type = 'sine';
+                osc1.frequency.value = freq;
+                osc2.frequency.value = freq * 2.01;
+                harmonicGain.gain.value = 0.28 * velocity;
+            } else if (waveType === "electric") {
+                osc1.type = 'sawtooth';
+                osc2.type = 'square';
+                osc1.frequency.value = freq;
+                osc2.frequency.value = freq * 1.5;
+                harmonicGain.gain.value = 0.35 * velocity;
+            } else if (waveType === "sine") {
+                osc1.type = 'sine';
+                osc2.type = 'sine';
+                osc1.frequency.value = freq;
+                osc2.frequency.value = freq * 1.0;
+                harmonicGain.gain.value = 0.0;
+            } else if (waveType === "saw") {
+                osc1.type = 'sawtooth';
+                osc2.type = 'triangle';
+                osc1.frequency.value = freq;
+                osc2.frequency.value = freq * 1.995;
+                harmonicGain.gain.value = 0.2;
+            }
+            
+            // velocity sensitive volume
+            let baseVol = volume * Math.min(0.9, 0.5 + velocity * 0.6);
+            gainNode.gain.value = 0;
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.exponentialRampToValueAtTime(baseVol * 0.7, now + 0.008);
+            gainNode.gain.exponentialRampToValueAtTime(baseVol * 0.45, now + 0.15);
+            
+            // connect oscillators
+            osc1.connect(gainNode);
+            if (harmonicGain.gain.value > 0) {
+                osc2.connect(harmonicGain);
+                harmonicGain.connect(gainNode);
+            }
+            gainNode.connect(masterGain);
+            
+            osc1.start();
+            if (harmonicGain.gain.value > 0) osc2.start();
+            
+            // store for sustain management
+            const releaseTimeout = setTimeout(() => {
+                if (!sustainActive) {
+                    // release envelope
+                    const releaseStart = audioCtx.currentTime;
+                    gainNode.gain.cancelScheduledValues(releaseStart);
+                    gainNode.gain.setValueAtTime(gainNode.gain.value, releaseStart);
+                    gainNode.gain.exponentialRampToValueAtTime(0.0001, releaseStart + 1.2);
+                    setTimeout(() => {
+                        try {
+                            osc1.stop();
+                            if (osc2) osc2.stop();
+                            osc1.disconnect();
+                            if (osc2) osc2.disconnect();
+                            gainNode.disconnect();
+                        } catch(e) {}
+                    }, 1300);
+                    activeNotes.delete(midiNote);
+                } else {
+                    // keep note, will be released later when sustain off
+                    activeNotes.set(midiNote, { osc1, osc2, gainNode, harmonicGain, releaseTimeout: null });
+                }
+            }, 180);
+            
+            if (!sustainActive) {
+                activeNotes.set(midiNote, { osc1, osc2, gainNode, harmonicGain, releaseTimeout });
+            } else {
+                activeNotes.set(midiNote, { osc1, osc2, gainNode, harmonicGain, releaseTimeout: null });
+            }
+        }
+        
+        // release all sustained notes
+        function releaseSustainedNotes() {
+            for (let [midiNote, noteObj] of activeNotes.entries()) {
+                if (noteObj.releaseTimeout === null) {
+                    const now = audioCtx.currentTime;
+                    noteObj.gainNode.gain.cancelScheduledValues(now);
+                    noteObj.gainNode.gain.setValueAtTime(noteObj.gainNode.gain.value, now);
+                    noteObj.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+                    setTimeout(() => {
+                        try {
+                            noteObj.osc1.stop();
+                            if (noteObj.osc2) noteObj.osc2.stop();
+                        } catch(e) {}
+                    }, 1100);
+                } else {
+                    clearTimeout(noteObj.releaseTimeout);
+                    const now = audioCtx.currentTime;
+                    noteObj.gainNode.gain.cancelScheduledValues(now);
+                    noteObj.gainNode.gain.setValueAtTime(noteObj.gainNode.gain.value, now);
+                    noteObj.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+                    setTimeout(() => {
+                        try {
+                            noteObj.osc1.stop();
+                            if (noteObj.osc2) noteObj.osc2.stop();
+                        } catch(e) {}
+                    }, 1000);
+                }
+            }
+            activeNotes.clear();
+        }
+        
+        // visual key feedback
+        function activateKeyElement(midiNote) {
+            const keyObj = pianoKeys.find(k => k.midiNote === midiNote);
+            if (keyObj && keyObj.element) {
+                keyObj.element.classList.add('active');
+                setTimeout(() => {
+                    if (keyObj.element) keyObj.element.classList.remove('active');
+                }, 150);
+            }
+        }
+        
+        // note on handler (both UI and keyboard)
+        function noteOn(midiNote, velocity = 0.8) {
+            if (!audioCtx) return;
+            playPianoNote(midiNote, velocity);
+            activateKeyElement(midiNote);
+            // update display
+            const noteIdx = midiNote % 12;
+            const octave = Math.floor(midiNote / 12) - 1;
+            let noteName = NOTE_NAMES[noteIdx] + octave;
+            document.getElementById('noteDisplay').innerHTML = `🎵 Note: ${noteName}  🎹`;
+            setTimeout(() => {
+                if(document.getElementById('noteDisplay').innerHTML.includes(noteName))
+                    setTimeout(() => { if(document.getElementById('noteDisplay').innerHTML.includes(noteName)) 
+                        document.getElementById('noteDisplay').innerHTML = `🎵 Note: —`; }, 800);
+            }, 700);
+        }
+        
+        // build piano keyboard UI
+        function buildPianoKeyboard() {
+            const wrapper = document.getElementById('keyboardWrapper');
+            wrapper.innerHTML = '';
+            pianoKeys = [];
+            let whiteIndex = 0;
+            for (let midi = START_NOTE; midi <= END_NOTE; midi++) {
+                const noteIndex = midi % 12;
+                const isBlack = (noteIndex === 1 || noteIndex === 3 || noteIndex === 6 || noteIndex === 8 || noteIndex === 10);
+                const octave = Math.floor(midi / 12) - 1;
+                const noteName = NOTE_NAMES[noteIndex] + octave;
+                const keyDiv = document.createElement('div');
+                keyDiv.className = `piano-key ${isBlack ? 'black-key' : 'white-key'}`;
+                keyDiv.setAttribute('data-midi', midi);
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'key-label';
+                labelSpan.innerText = isBlack ? noteName.replace('#','♯') : noteName;
+                keyDiv.appendChild(labelSpan);
+                if (!isBlack) {
+                    keyDiv.style.position = 'relative';
+                    wrapper.appendChild(keyDiv);
+                } else {
+                    // black keys positioned absolutely relative to previous white key
+                    const prevWhite = wrapper.lastChild;
+                    if (prevWhite) {
+                        const blackClone = keyDiv.cloneNode(true);
+                        blackClone.style.position = 'absolute';
+                        blackClone.style.left = `calc(100% - 28px)`;
+                        blackClone.style.zIndex = 10;
+                        prevWhite.style.position = 'relative';
+                        prevWhite.appendChild(blackClone);
+                        pianoKeys.push({ element: blackClone, midiNote: midi, isBlack: true });
+                    } else {
+                        // edge case
+                        keyDiv.style.position = 'absolute';
+                        wrapper.appendChild(keyDiv);
+                        pianoKeys.push({ element: keyDiv, midiNote: midi, isBlack: true });
+                    }
+                    continue;
+                }
+                pianoKeys.push({ element: keyDiv, midiNote: midi, isBlack: false });
+            }
+            // attach click events
+            for (let k of pianoKeys) {
+                k.element.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    noteOn(k.midiNote, 0.9);
+                });
+                k.element.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    noteOn(k.midiNote, 0.9);
+                });
+            }
+        }
+        
+        // keyboard mapping
+        function handleKeyboardNote(e) {
+            if (!audioCtx) return;
+            const key = e.key.toLowerCase();
+            // white keys mapping (based on index)
+            let whiteKeysOrder = ['a','s','d','f','g','h','j','k','l',';','\''];
+            if (whiteKeyMap.hasOwnProperty(key)) {
+                let offset = whiteKeyMap[key];
+                let whiteNotes = pianoKeys.filter(k => !k.isBlack);
+                if (whiteNotes[offset]) {
+                    e.preventDefault();
+                    noteOn(whiteNotes[offset].midiNote, 0.85);
+                }
+            }
+            // black keys mapping
+            if (blackKeyMap.hasOwnProperty(key)) {
+                let blackIdx = blackKeyMap[key];
+                let blackNotes = pianoKeys.filter(k => k.isBlack);
+                if (blackNotes[blackIdx]) {
+                    e.preventDefault();
+                    noteOn(blackNotes[blackIdx].midiNote, 0.85);
+                }
+            }
+            // sustain pedal spacebar
+            if (key === ' ') {
+                e.preventDefault();
+                const sustainBtn = document.getElementById('sustainBtn');
+                sustainActive = !sustainActive;
+                sustainBtn.innerText = sustainActive ? 'ON' : 'OFF';
+                sustainBtn.style.background = sustainActive ? '#7a6233' : '#4a3b2c';
+                if (!sustainActive) {
+                    releaseSustainedNotes();
+                }
+            }
+        }
+        
+        // init audio and reverb
+        async function initAudioContext() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = volume;
+            // reverb convolver
+            convolver = audioCtx.createConvolver();
+            const sampleRate = audioCtx.sampleRate;
+            const length = sampleRate * 2.2;
+            const impulse = audioCtx.createBuffer(2, length, sampleRate);
+            for (let ch = 0; ch < 2; ch++) {
+                let chanData = impulse.getChannelData(ch);
+                for (let i = 0; i < length; i++) {
+                    let decay = Math.exp(-i / (sampleRate * 0.35));
+                    chanData[i] = (Math.random() * 2 - 1) * decay * 0.5;
+                }
+            }
+            convolver.buffer = impulse;
+            reverbMixGain = audioCtx.createGain();
+            reverbMixGain.gain.value = reverbAmount;
+            dryGain = audioCtx.createGain();
+            dryGain.gain.value = 1 - reverbAmount;
+            masterGain.connect(dryGain);
+            masterGain.connect(convolver);
+            convolver.connect(reverbMixGain);
+            dryGain.connect(audioCtx.destination);
+            reverbMixGain.connect(audioCtx.destination);
+        }
+        
+        function updateVolumeAndReverb() {
+            if (masterGain) masterGain.gain.value = volume;
+            if (reverbMixGain) reverbMixGain.gain.value = reverbAmount;
+            if (dryGain) dryGain.gain.value = 1 - reverbAmount;
+            document.getElementById('volValue').innerText = Math.round(volume*100)+'%';
+            document.getElementById('revValue').innerText = Math.round(reverbAmount*100)+'%';
+        }
+        
+        // MIDI setup
+        async function setupMIDI() {
+            if (!navigator.requestMIDIAccess) {
+                document.getElementById('midiStatus').innerText = '❌ MIDI not supported';
+                return;
+            }
+            try {
+                midiAccess = await navigator.requestMIDIAccess();
+                document.getElementById('midiStatus').innerHTML = '🎹 MIDI Connected! Play any keyboard';
+                for (let input of midiAccess.inputs.values()) {
+                    input.onmidimessage = (msg) => {
+                        const [cmd, note, velocity] = msg.data;
+                        if (cmd >= 144 && cmd <= 159 && velocity > 0) {
+                            if (note >= START_NOTE && note <= END_NOTE) {
+                                noteOn(note, velocity / 127);
+                            }
+                        } else if (cmd >= 128 && cmd <= 159 && velocity === 0) {
+                            if (!sustainActive) {
+                                // release note logic: real-time sustain handling not needed but sustain handles globally
+                            }
+                        }
+                    };
+                }
+            } catch(err) {
+                document.getElementById('midiStatus').innerText = 'MIDI access denied';
+            }
+        }
+        
+        // control listeners
+        document.getElementById('volumeSlider').addEventListener('input', (e) => { volume = parseFloat(e.target.value); updateVolumeAndReverb(); });
+        document.getElementById('reverbSlider').addEventListener('input', (e) => { reverbAmount = parseFloat(e.target.value); updateVolumeAndReverb(); });
+        document.getElementById('transUp').addEventListener('click', () => { transpose = Math.min(12, transpose+1); document.getElementById('transValue').innerText = transpose; });
+        document.getElementById('transDown').addEventListener('click', () => { transpose = Math.max(-12, transpose-1); document.getElementById('transValue').innerText = transpose; });
+        document.getElementById('sustainBtn').addEventListener('click', () => {
+            sustainActive = !sustainActive;
+            const btn = document.getElementById('sustainBtn');
+            btn.innerText = sustainActive ? 'ON' : 'OFF';
+            btn.style.background = sustainActive ? '#7a6233' : '#4a3b2c';
+            if (!sustainActive) releaseSustainedNotes();
+        });
+        document.getElementById('waveType').addEventListener('change', (e) => { currentWave = e.target.value; });
+        document.getElementById('midiStatus').addEventListener('click', () => { if (!midiAccess) setupMIDI(); });
+        
+        window.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || whiteKeyMap[e.key.toLowerCase()] !== undefined || blackKeyMap[e.key.toLowerCase()] !== undefined) {
+                e.preventDefault();
+                handleKeyboardNote(e);
+            }
+        });
+        
+        function unlockAudio() {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            initAudioContext();
+            document.removeEventListener('click', unlockAudio);
+            document.removeEventListener('touchstart', unlockAudio);
+        }
+        document.addEventListener('click', unlockAudio);
+        document.addEventListener('touchstart', unlockAudio);
+        
+        buildPianoKeyboard();
+        initAudioContext();
+        updateVolumeAndReverb();
+    })();
+</script>
+</body>
+</html>
